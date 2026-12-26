@@ -5,7 +5,7 @@ const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-
 const body = Figtree({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 const description = "Seven AI agents plan, write and check your Roblox game's marketing each week. You approve what gets posted.";
 export const metadata: Metadata = {
-  metadataBase: new URL("https://roblox-marketing.vercel.app"),
+  metadataBase: new URL("https://element-rag-marketing.vercel.app"),
   title: { default: "Launchpad: a marketing team for your Roblox game", template: "%s | Launchpad" },
   description, openGraph: { title: "Launchpad: a marketing team for your Roblox game", description, type: "website" },
 };
