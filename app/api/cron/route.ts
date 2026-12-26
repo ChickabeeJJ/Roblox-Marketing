@@ -13,5 +13,6 @@ export async function GET(req: Request) {
     const { runId } = await claimRun("schedule");
     if (runId) { await runTeam(runId); ran = true; }
   }
+  console.log("tick", { sent, ran });
   return Response.json({ sent, ran });
 }
