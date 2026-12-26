@@ -230,6 +230,7 @@ function Settings({ s, act, busy }: P) {
       <label>Share of earnings set aside for ads<select value={v.reinvestPercent} disabled={busy} onChange={(e) => set({ reinvestPercent: Number(e.target.value) })}>{[0, 10, 25, 50, 75, 100].map((n) => <option key={n} value={n}>{n}%</option>)}</select></label>
       <label>Are your YouTube videos made for kids?<select value={v.madeForKids} disabled={busy} onChange={(e) => set({ madeForKids: e.target.value as "" })}><option value="">Not answered</option><option value="yes">Yes, made for kids</option><option value="no">No</option></select><span className="muted small">YouTube legally requires a true answer. YouTube posts wait until you choose.</span></label>
     </section>
+    <button disabled={busy} onClick={() => confirm("Delete your game details, accounts, posts, runs and money log from this site? This can't be undone.") && act({ type: "reset" }, "Everything was cleared.")}>Clear everything</button>
     <button onClick={async () => { await fetch("/api/login", { method: "DELETE" }); location.reload(); }}>Sign out</button>
   </>;
 }

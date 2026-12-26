@@ -6,7 +6,7 @@ import { newSession, validCron, validSession } from "../lib/auth.ts";
 import { scheduleDue } from "../lib/agents.ts";
 import { linkFacets, publishDue, zernioBody } from "../lib/publish.ts";
 import { blocker, isDuplicate, problems } from "../lib/rules.ts";
-import { readState, update } from "../lib/store.ts";
+import { readState, strongEtag, update } from "../lib/store.ts";
 import { emptyState, type Account, type Post, type State } from "../lib/types.ts";
 
 process.chdir(mkdtempSync(tmpdir() + "/rm-"));
@@ -95,4 +95,8 @@ test("autopilot runs once on its day", () => {
   assert.ok(scheduleDue(s, mon)); assert.ok(!scheduleDue(s, mon + 864e5));
   s.runs.unshift({ id: "r", trigger: "schedule", startedAt: new Date(mon).toISOString(), finishedAt: "x", steps: {} as never });
   assert.ok(!scheduleDue(s, mon + 36e5)); assert.ok(scheduleDue(s, mon + 7 * 864e5));
+});
+
+test("weak version tags become usable for saving", () => {
+  assert.equal(strongEtag('W/"abc"'), '"abc"'); assert.equal(strongEtag('"abc"'), '"abc"'); assert.equal(strongEtag(""), undefined);
 });

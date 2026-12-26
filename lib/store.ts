@@ -5,11 +5,14 @@ import { emptyState, type State } from "./types.ts";
 const KEY = "state.json";
 const useBlob = () => Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 
+/** Compressed responses carry a weak tag (W/"…"), which conditional writes reject. */
+export const strongEtag = (t: string) => t.replace(/^W\//, "") || undefined;
+
 async function load(): Promise<{ state: State; etag?: string }> {
   let raw: string | undefined, etag: string | undefined;
   if (useBlob()) {
-    const r = await get(KEY, { access: "private", useCache: false });
-    if (r?.statusCode === 200) { raw = await new Response(r.stream).text(); etag = r.blob.etag; }
+    const r = await get(KEY, { access: "private", useCache: false, headers: { "accept-encoding": "identity" } });
+    if (r?.statusCode === 200) { raw = await new Response(r.stream).text(); etag = strongEtag(r.blob.etag); }
   } else {
     if (process.env.VERCEL) throw new Error("No Blob store is connected to this project.");
     raw = await readFile(".data/" + KEY, "utf8").catch(() => undefined);
@@ -51,7 +54,7 @@ export async function update<T>(change: (s: State) => T): Promise<T> {
       return out;
     } catch (e) {
       const raced = e instanceof BlobPreconditionFailedError || (!etag && /already exists/i.test(String(e)));
-      if (!raced || i >= 6) throw e;
+      if (!raced || i >= 6) { console.error("State save failed", { attempts: i + 1, etag, bytes: JSON.stringify(state).length }); throw e; }
       await new Promise((r) => setTimeout(r, 80 * 2 ** i * (0.5 + Math.random())));
     }
   }

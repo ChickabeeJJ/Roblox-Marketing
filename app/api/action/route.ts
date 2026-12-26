@@ -4,7 +4,7 @@ import { claimRun, runTeam } from "../../../lib/agents.ts";
 import { id, publishDue } from "../../../lib/publish.ts";
 import { isDuplicate, problems, providerFor } from "../../../lib/rules.ts";
 import { readState, update } from "../../../lib/store.ts";
-import { PLATFORMS, type State } from "../../../lib/types.ts";
+import { emptyState, PLATFORMS, type State } from "../../../lib/types.ts";
 import { signedIn, view } from "../../../lib/view.ts";
 
 export const maxDuration = 300;
@@ -26,6 +26,7 @@ const Action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ledger.add"), kind: z.enum(["earned", "ads"]), robux: z.number().int().min(1).max(1e9), note: text(200) }),
   z.object({ type: z.literal("ledger.remove"), id: z.string() }),
   z.object({ type: z.literal("run") }),
+  z.object({ type: z.literal("reset") }),
 ]);
 
 class Refused extends Error {}
@@ -59,6 +60,7 @@ export async function POST(req: Request) {
       if (!sent) refuse(p?.status === "failed" ? `It didn't post: ${p.result}` : "It isn't ready to post. Check the note on the post.");
     } else await update((s) => {
       switch (a.type) {
+        case "reset": Object.assign(s, emptyState()); break;
         case "game": s.game = a.game; break;
         case "settings": Object.assign(s.settings, a.settings); break;
         case "account.add": {
