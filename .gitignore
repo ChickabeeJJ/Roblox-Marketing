@@ -6,3 +6,5 @@ node_modules
 !.env.example
 *.tsbuildinfo
 next-env.d.ts
+bot/out
+__pycache__
