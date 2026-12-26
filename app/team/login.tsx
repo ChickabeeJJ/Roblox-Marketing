@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Mark from "../mark";
 export default function Login() {
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   return (
@@ -11,7 +12,7 @@ export default function Login() {
         if (r?.ok) return location.reload();
         setError(r ? (await r.json().catch(() => ({}))).error ?? "Sign-in failed." : "Couldn't connect. Try again."); setBusy(false);
       }}>
-        <h1>Launchpad</h1><p className="muted">Your Roblox marketing team</p>
+        <a className="logo" href="/"><Mark />Launchpad</a><h1>Sign in to your team</h1>
         <label>Password<input name="password" type="password" autoComplete="current-password" required autoFocus /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>

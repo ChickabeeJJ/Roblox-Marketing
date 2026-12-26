@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { AGENTS, PLATFORMS, type Platform } from "../lib/types.ts";
-import type { View } from "../lib/view.ts";
+import { AGENTS, PLATFORMS, type Platform } from "../../lib/types.ts";
+import type { View } from "../../lib/view.ts";
 import Markdown from "./markdown";
+import Mark from "../mark";
 
 type Act = (body: Record<string, unknown>, done?: string) => Promise<boolean>;
 type Post = View["posts"][number];
@@ -47,7 +48,7 @@ export default function Dashboard() {
   return (
     <>
       <header className="top">
-        <div className="brand"><b>Launchpad</b><span className="muted">{s.game.name || "No game set up yet"}</span></div>
+        <div className="brand"><a className="logo" href="/"><Mark />Launchpad</a><span className="muted">{s.game.name || "No game set up yet"}</span></div>
         <nav aria-label="Sections">{TABS.map((t) => (
           <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)}>{t}{t === "Posts" && waiting > 0 && <span className="count">{waiting}</span>}</button>
         ))}</nav>
