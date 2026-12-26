@@ -103,7 +103,9 @@ async function step(runId: string, agent: AgentId, work: (s: State, run: Run) =>
   } catch (e) {
     console.error(agent, e);
     const status = (e as { status?: number }).status;
-    await setStep(runId, agent, "failed", status === 402 || status === 403
+    await setStep(runId, agent, "failed", /customer_verification_required|add a credit card/i.test(String(e))
+      ? "AI isn't switched on yet. Vercel needs a card on file before it gives you free AI credit: [open AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway), or set an ANTHROPIC_API_KEY in the project's settings."
+      : status === 402 || status === 403
       ? "The AI service refused the request. Your free AI credit may be used up, or this model may need paid credit."
       : (e instanceof Error ? e.message : String(e)).slice(0, 400));
   }
@@ -159,6 +161,9 @@ async function reviewPosts(s: State) {
 const STALE_MS = 15 * 60e3;
 const active = (s: State, now: number) => s.runs.some((r) => !r.finishedAt && now - Date.parse(r.startedAt) < STALE_MS);
 
+/** A finished run where no planning agent succeeded cost next to nothing, so it doesn't use up the limit. */
+export const countsTowardLimit = (r: Run) => !r.finishedAt || AGENTS.some((a) => a.id !== "reviewer" && r.steps[a.id].status === "done");
+
 /** Reserves a run, or says why it can't start. */
 export function claimRun(trigger: Run["trigger"]) {
   return update((s): { runId?: string; error?: string } => {
@@ -166,7 +171,7 @@ export function claimRun(trigger: Run["trigger"]) {
     if (!gameReady(s)) return { error: "Fill in your game's name, genre, audience and pitch first." };
     if (active(s, now)) return { error: "The team is already working." };
     const month = new Date(now).toISOString().slice(0, 7);
-    if (s.runs.filter((r) => r.startedAt.startsWith(month)).length >= s.settings.runsPerMonth) return { error: `You've reached this month's limit of ${s.settings.runsPerMonth} runs. You can change it in Settings.` };
+    if (s.runs.filter((r) => r.startedAt.startsWith(month) && countsTowardLimit(r)).length >= s.settings.runsPerMonth) return { error: `You've reached this month's limit of ${s.settings.runsPerMonth} runs. You can change it in Settings.` };
     if (trigger === "schedule" && !scheduleDue(s, now)) return { error: "Not due" };
     const run: Run = { id: id(), trigger, startedAt: new Date(now).toISOString(), steps: Object.fromEntries(AGENTS.map((a) => [a.id, { status: "waiting", output: "" }])) as Run["steps"] };
     s.runs.unshift(run);

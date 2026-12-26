@@ -3,7 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { beforeEach, test } from "node:test";
 import { newSession, validCron, validSession } from "../lib/auth.ts";
-import { scheduleDue } from "../lib/agents.ts";
+import { countsTowardLimit, scheduleDue } from "../lib/agents.ts";
 import { linkFacets, publishDue, zernioBody } from "../lib/publish.ts";
 import { blocker, isDuplicate, problems } from "../lib/rules.ts";
 import { readState, strongEtag, update } from "../lib/store.ts";
@@ -99,4 +99,10 @@ test("autopilot runs once on its day", () => {
 
 test("weak version tags become usable for saving", () => {
   assert.equal(strongEtag('W/"abc"'), '"abc"'); assert.equal(strongEtag('"abc"'), '"abc"'); assert.equal(strongEtag(""), undefined);
+});
+
+test("runs where every agent failed don't use up the monthly limit", () => {
+  const steps = (status: string) => Object.fromEntries(["researcher", "lead", "store", "content", "community", "revenue", "reviewer"].map((a) => [a, { status: a === "reviewer" ? "done" : status, output: "" }]));
+  const run = (status: string, finishedAt?: string) => ({ id: "r", trigger: "manual", startedAt: "", finishedAt, steps: steps(status) }) as never;
+  assert.ok(!countsTowardLimit(run("failed", "x"))); assert.ok(countsTowardLimit(run("done", "x"))); assert.ok(countsTowardLimit(run("running")));
 });
