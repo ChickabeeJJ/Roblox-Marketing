@@ -1,0 +1,1 @@
+{ "name": "element-rag-studio", "private": true, "type": "module", "dependencies": { "cannon-es": "0.20.0", "playwright": "^1.55.0", "three": "0.180.0" } }
