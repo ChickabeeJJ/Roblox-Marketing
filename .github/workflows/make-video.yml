@@ -29,11 +29,15 @@ jobs:
         with:
           node-version: "22"
       - name: Tools
+        timeout-minutes: 15
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji libraqm0 >/dev/null
-          pip install -q "pillow>=11,<14" "numpy>=2,<3"
-          npm install --prefix bot/studio --no-audit --no-fund --silent
-          cd bot/studio && npx playwright install --with-deps --only-shell chromium >/dev/null
+          # downloads sometimes hang, so each one has a time limit and three tries
+          try() { local s=$1; shift; for i in 1 2 3; do echo "$(date +%T) $*"; timeout -k 5 "$s" "$@" && return 0; echo "Try $i did not work"; done; return 1; }
+          try 60 sudo apt-get update -qq || true
+          try 150 sudo apt-get install -y -qq -o DPkg::Lock::Timeout=60 ffmpeg fonts-noto-color-emoji libraqm0 >/dev/null
+          try 90 pip install -q "pillow>=11,<14" "numpy>=2,<3"
+          try 90 npm install --prefix bot/studio --no-audit --no-fund --silent
+          cd bot/studio && try 60 npx playwright install --only-shell chromium || echo "Using the Chrome that is already on this machine"
       - run: node bot/studio/story_test.mjs && python test/bot_test.py
       - name: Write and film
         env:
