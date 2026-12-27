@@ -13,7 +13,7 @@ export async function film(what, out, every, beats = true) {
   const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, "http://x").pathname)); if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "film-")), url = `http://127.0.0.1:${server.address().port}/studio/index.html?skit=${skit}&seed=${seed}`;
-  const browser = await pw.chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const args = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], browser = await pw.chromium.launch({ args }).catch(() => pw.chromium.launch({ args, channel: "chrome" }));
   try {
     const open = async () => { const p = await browser.newPage(); p.on("console", (m) => m.type() === "error" && console.error(m.text())); p.setDefaultTimeout(0); await p.goto(url);
       await p.waitForFunction(() => window.studio || window.failed, null, { timeout: 180000 }); const bad = await p.evaluate(() => window.failed); if (bad) throw new Error(bad); return p; };
