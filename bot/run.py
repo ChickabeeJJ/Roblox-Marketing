@@ -7,7 +7,7 @@
 File name = idea name: larp.mp4, larp-2.mp4 (second clip), larp@10.8.mp4 (joke lands at 10.8 s).
 Put your own on-screen line in a text file next to it (larp-2.txt) to replace the default one.
 """
-import datetime as dt, glob, hashlib, json, os, re, sys, urllib.error, urllib.request, uuid
+import datetime as dt, glob, hashlib, json, os, re, sys, time, urllib.error, urllib.request, uuid
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -97,10 +97,21 @@ def upload(path):
     return call("POST", f"/media/uploads/{up['id']}/complete").get("url") or up["url"]
 
 
+def landed(post, tries=30, pause=10):
+    """Zernio says yes before TikTok does, so wait for TikTok's own answer."""
+    for _ in range(tries):
+        job = call("GET", f"/jobs/job_post_{post}")
+        if job.get("status") == "succeeded": return
+        if job.get("status") == "failed": raise RuntimeError("TikTok did not take it: " + "; ".join(str(e.get("message") if isinstance(e, dict) else e) for e in job.get("errors") or ["no reason given"]))
+        time.sleep(pause)
+    print("TikTok is still working on it. Look in the TikTok inbox later.")
+
+
 def send(name, idea, path, key, cfg, state, when):
     url = upload(path); r = call("POST", "/posts", inbox_body(idea, url, key, cfg) if cfg["mode"] == "inbox" else post_body(idea, url, key, cfg, when), idem=f"element-rag-{key}")
     state[key] = {"clip": name, "post": r.get("id"), "status": r.get("status"), "scheduledFor": when}
     with open(STATE, "w", encoding="utf-8") as f: json.dump(state, f, indent=2)     # saved after every post, so nothing is ever sent twice
+    if cfg["mode"] == "inbox": landed(r.get("id"))
     print(f"{'Scheduled for ' + when if when else 'Sent to your TikTok inbox' if cfg['mode'] == 'inbox' else 'Saved as a draft in Zernio'}: {name}")
 
 
