@@ -1,0 +1,60 @@
+name: make-video
+# Every four hours: writes a new skit, films it in the bot's own 3D stage, adds sound,
+# and hands it to Zernio. Nothing to do by hand. bot/config.json decides: draft, inbox, auto or off.
+on:
+  schedule:
+    - cron: "23 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      count:
+        description: How many videos (1 to 4)
+        default: "1"
+permissions:
+  contents: write
+concurrency:
+  group: post-bot
+  cancel-in-progress: false
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji libraqm0 >/dev/null
+          pip install -q "pillow>=11,<14" "numpy>=2,<3"
+          npm install --prefix bot/studio --no-audit --no-fund --silent
+          cd bot/studio && npx playwright install --with-deps --only-shell chromium >/dev/null
+      - run: node bot/studio/story_test.mjs && python test/bot_test.py
+      - name: Write and film
+        env:
+          COUNT: ${{ inputs.count || '1' }}
+        run: node bot/studio/make.mjs "$COUNT"
+      - name: Send to Zernio
+        run: python bot/run.py --made
+        env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY || secrets.ZERNIO_API }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-videos
+          path: bot/out
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Remember what was made
+        if: always()
+        run: |
+          git config user.name element-rag-bot && git config user.email bot@users.noreply.github.com
+          for f in bot/made.json bot/state.json; do [ -f $f ] && git add $f; done
+          git diff --cached --quiet && exit 0
+          git commit -qm "Record new video"
+          for i in 1 2 3; do git push -q && exit 0; git pull -q --rebase; done; exit 1
