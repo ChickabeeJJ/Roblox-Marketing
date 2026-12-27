@@ -1,0 +1,70 @@
+{
+  "larp": {
+    "from": "Huss Valley: loki trying to imitate me (19M), loki larp moments (6.8M), true loki husser (5.5M)",
+    "record": "Your character stands totally still facing a big crowd of enemies for about 10 seconds. Then they flatten you. Keep recording 2 seconds while the body lies on the floor.",
+    "style": "larp",
+    "text": "god of lava... 😭✌️",
+    "bubble": "kneel.",
+    "caption": "bro was NOT the god of lava 😭✌️",
+    "tags": ["roblox", "elementrag", "larp", "robloxmemes", "ragdoll"]
+  },
+  "smart": {
+    "from": "Huss Valley: the smartest way to win (13M), 300 iq move, they all fell for that",
+    "record": "Trick an enemy into ragdolling off an edge or into the lava without hitting them yourself.",
+    "style": "brag",
+    "text": "300 iq move in element rag 🧠",
+    "caption": "they all fell for that 😭",
+    "tags": ["roblox", "elementrag", "300iq", "robloxfunny"]
+  },
+  "littlebro": {
+    "from": "Huss Valley: lil bro thinks he's loki, broke little hussers ankles (15M)",
+    "record": "A small or weak player walks right up to the lava boss, then gets launched across the map.",
+    "style": "brag",
+    "text": "lil bro thinks he's him 😭",
+    "caption": "lil bro did not have the aura 💀",
+    "tags": ["roblox", "elementrag", "aura", "robloxmemes"]
+  },
+  "discipline": {
+    "from": "Steal an Egg: Discipline (39M, the biggest video of all 100)",
+    "record": "Your character ignores something very tempting (easy kill, loot, a taunting player) and just keeps walking or training.",
+    "style": "oneword",
+    "text": "DISCIPLINE",
+    "caption": "discipline 💀",
+    "tags": ["roblox", "elementrag", "discipline", "sigma"]
+  },
+  "kindness": {
+    "from": "Steal an Egg: Kindness is the greatest courage (10M), Be happy my baby (9.8M)",
+    "record": "Help or spare a losing enemy. Then they hit you anyway and you ragdoll.",
+    "style": "quote",
+    "text": "Kindness is the greatest strength.",
+    "caption": "never again 🥀",
+    "tags": ["roblox", "elementrag", "sad", "robloxedit"]
+  },
+  "ranking": {
+    "from": "Steal an Egg: Funniest Moments ranking (24M), Things That ONLY Happen in (13M)",
+    "record": "Three funny ragdoll moments back to back in one clip, about 5 seconds each. Best one last.",
+    "style": "ranking",
+    "text": "Ranking {red:FUNNIEST} {yellow:Ragdolls}",
+    "items": ["got folded", "flying lesson", "bro is gone 💀"],
+    "caption": "number 1 is personal 😭",
+    "tags": ["roblox", "elementrag", "ragdoll", "ranking", "funny"]
+  },
+  "versus": {
+    "from": "Steal an Egg: $1 VS $1000 Troll (8.5M), He's always richer than you (18M)",
+    "record": "First half: the weakest attack hitting an enemy. Second half: the strongest attack hitting an enemy.",
+    "style": "versus",
+    "text": "{white:WEAKEST} vs {green:STRONGEST} hit",
+    "items": ["weakest", "strongest"],
+    "caption": "wait for the second one 😱",
+    "tags": ["roblox", "elementrag", "ragdoll", "satisfying"]
+  },
+  "pov": {
+    "from": "Steal an Egg: POV: A Secret Egg Spawns in Your Server (18M)",
+    "record": "The lava boss appears close to the camera and everyone runs away. End with it hitting you.",
+    "style": "pov",
+    "text": "POV: the lava boss spawns in your server",
+    "pill": "RUN!!",
+    "caption": "nobody waited for me 😭",
+    "tags": ["roblox", "elementrag", "pov", "boss"]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "checked": "2026-12-27",
+  "songs": {
+    "snowman": { "title": "Snowman (Slowed)", "artist": "Sia" },
+    "doomsday": { "title": "The End Of The World (From Avengers: Doomsday)", "artist": "SIENNA SPIRO" },
+    "batidao": { "title": "NO BATIDÃO (Slowed)", "artist": "ZXKAI, slxughter" },
+    "lunabala": { "title": "LUNA BALA (Slowed)", "artist": "Yb Wasg'ood, Ariis" },
+    "pegadora": { "title": "MONTAGEM PEGADORA (Slowed)", "artist": "Rubikdice, Chilx, WAA" },
+    "funkpower": { "title": "FUNK POWER (Ultra Slowed)", "artist": "yatashi" },
+    "diabolica": { "title": "MTG DIABÓLICA (Super Slowed)", "artist": "notdjfake" },
+    "xonada": { "title": "MONTAGEM XONADA (Slowed)", "artist": "MXZI, Dj Samir, DJ Javi26" }
+  },
+  "fits": {
+    "quote": ["snowman"],
+    "tiny": ["doomsday"],
+    "duel": ["doomsday", "pegadora"],
+    "god": ["batidao", "xonada"],
+    "oneword": ["funkpower", "batidao"],
+    "ranking": ["lunabala", "batidao"],
+    "versus": ["pegadora", "funkpower"],
+    "pov": ["diabolica", "doomsday"],
+    "types": ["xonada", "lunabala"],
+    "button": ["diabolica", "lunabala"],
+    "plan": ["xonada", "pegadora"]
+  }
+}
