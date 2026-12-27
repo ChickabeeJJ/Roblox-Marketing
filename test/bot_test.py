@@ -3,6 +3,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bot"))
 import edit, run
 
 ideas, live = run.load("bot/ideas.json"), run.load("bot/config.json")
+cfg = {**live, "mode": "draft", "made_for_kids": None, "tiktok_consent": False}   # the tests must not depend on what the owner switched on
 
 
 class Bot(unittest.TestCase):
@@ -29,7 +30,9 @@ class Bot(unittest.TestCase):
         b = run.inbox_body(ideas["larp"], "u", "k", cfg); self.assertEqual([p["platform"] for p in b["platforms"]], ["tiktok"]); self.assertIs(b["platforms"][0]["platformOptions"]["draft"], True)
         self.assertEqual(len(run.missing({**cfg, "mode": "inbox"})), 1)
 
-    def test_live_settings_are_complete(self):
+    def test_live_settings_are_complete(self): self.assertEqual(run.missing(live), [])
+
+    def test_every_post_names_the_game(self):
         for p in run.post_body(ideas["larp"], "u", "k", cfg, None)["platforms"]:
             self.assertIn("Game name: Element rag", p["customContent"]); self.assertIn("#elementrag", p["customContent"])
 
