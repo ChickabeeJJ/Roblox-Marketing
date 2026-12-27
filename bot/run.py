@@ -7,7 +7,7 @@
 File name = idea name: larp.mp4, larp-2.mp4 (second clip), larp@10.8.mp4 (joke lands at 10.8 s).
 Put your own on-screen line in a text file next to it (larp-2.txt) to replace the default one.
 """
-import datetime as dt, glob, hashlib, json, os, re, sys, urllib.error, urllib.request
+import datetime as dt, glob, hashlib, json, os, re, sys, urllib.error, urllib.request, uuid
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -81,7 +81,7 @@ def card(name, idea):
 
 def call(method, path, body=None, idem=None):
     h = {"Authorization": f"Bearer {os.environ['ZERNIO_API_KEY'].strip()}", "Content-Type": "application/json", "User-Agent": "element-rag-bot/1.0"}
-    if idem: h["Idempotency-Key"] = idem
+    if method == "POST": h["Idempotency-Key"] = idem or str(uuid.uuid4())     # Zernio refuses uploads and posts without one
     r = urllib.request.Request(API + path, json.dumps(body).encode() if body is not None else (b"" if method == "POST" else None), h, method=method)
     try:
         with urllib.request.urlopen(r, timeout=120) as res: return json.loads(res.read() or b"{}")
