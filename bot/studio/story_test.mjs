@@ -1,5 +1,5 @@
 // node bot/studio/story_test.mjs   checks thousands of stories without drawing them
-import { write, next, PLOTS } from "./story.js";
+import { write, next, PLOTS } from "./story.js"; import * as puzzle from "./puzzle.js";
 export function check(n = 4000) {
   const bad = [], seen = new Set(), plots = {}; const say = (s, m) => bad.length < 20 && bad.push(`${s.seed} ${s.plot}: ${m}`);
   for (let i = 1; i <= n; i++) {
@@ -20,4 +20,14 @@ export function check(n = 4000) {
   const h = []; for (let i = 0; i < 300; i++) { const s = next(h, i * 7919); if (h.some((x) => x.key === s.key)) bad.push("a story came back"); if (h.slice(-4).some((x) => x.key.split("-")[0] === s.plot)) bad.push("same kind too soon"); if (h.slice(-25).some((x) => x.caption === s.caption)) bad.push("same caption too soon"); h.push(s); }
   return { stories: n, different: seen.size, plots, bad };
 }
-if (typeof process !== "undefined") { const r = check(); console.log(r); if (r.bad.length) process.exit(1); }
+/** Every puzzle has three different pets, a real answer on the shelf, and fits the time. */
+export function checkPuzzles(n = 2000) {
+  const bad = [], h = []; for (let i = 1; i <= n; i++) {
+    const p = puzzle.write(i); if (JSON.stringify(puzzle.write(i)) !== JSON.stringify(p)) bad.push(`${i} not repeatable`);
+    if (new Set(p.rounds.map((q) => q.pet)).size !== 3) bad.push(`${i} same pet twice`); if (p.length < 12 || p.length > 24) bad.push(`${i} length`); if (p.tags.length !== 5 || new Set(p.tags).size !== 5 || p.caption.length > 70) bad.push(`${i} text`);
+    for (const q of p.rounds) if (q.col >= q.cols || q.row >= q.rows || !puzzle.PETS.includes(q.pet) || !puzzle.KINDS.includes(q.kind)) bad.push(`${i} no answer`);
+    if (i <= 300) { const s = puzzle.next(h, i * 7919); if (h.some((x) => x.key === s.key)) bad.push("a puzzle came back"); h.push(s); }
+  }
+  return { puzzles: n, levels: puzzle.LEVELS.map((l) => l.length), bad: bad.slice(0, 20) };
+}
+if (typeof process !== "undefined") { const r = check(), q = checkPuzzles(); console.log(r, q); if (r.bad.length || q.bad.length) process.exit(1); }
