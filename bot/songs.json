@@ -21,6 +21,7 @@
     "pov": ["diabolica", "doomsday"],
     "types": ["xonada", "lunabala"],
     "button": ["diabolica", "lunabala"],
-    "plan": ["xonada", "pegadora"]
+    "plan": ["xonada", "pegadora"],
+    "puzzle": ["diabolica", "lunabala"]
   }
 }
