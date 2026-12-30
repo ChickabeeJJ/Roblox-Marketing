@@ -2,12 +2,13 @@
 
     python bot/run.py            edit and send
     python bot/run.py --dry-run  edit only, videos land in bot/out
+    python bot/run.py --due      says true when a posting time is free soon
     python bot/run.py --made     send the skits that studio/make.mjs just filmed into bot/out
 
 File name = idea name: larp.mp4, larp-2.mp4 (second clip), larp@10.8.mp4 (joke lands at 10.8 s).
 Put your own on-screen line in a text file next to it (larp-2.txt) to replace the default one.
 """
-import datetime as dt, glob, hashlib, json, os, re, sys, time, urllib.error, urllib.request, uuid
+import datetime as dt, glob, hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, uuid
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,15 +22,44 @@ def parse_name(path):
     return (m[1], float(m[2]) if m[2] else None) if m else (None, None)
 
 
-def next_slot(cfg, taken, now):
-    tz = ZoneInfo(cfg["timezone"]); day = now.astimezone(tz).date()
-    for d in range(400):
-        for t in sorted(cfg["post_times"]):
-            h, m = map(int, t.split(":"))
-            s = dt.datetime.combine(day + dt.timedelta(days=d), dt.time(h, m), tz)
-            iso = s.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-            if s > now + dt.timedelta(minutes=30) and iso not in taken: return iso
-    raise RuntimeError("No free posting time in the next year")
+def moment(text): return dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
+def agenda(cfg, state):
+    """Every time that is already used, per platform: the bot's own posts and everything planned by hand in Zernio.
+    If Zernio does not answer this raises, and then nothing is posted: better no video than two at once."""
+    used = {p: [] for p in cfg["slots"]}
+    for v in state.values():
+        w = v.get("scheduledFor")
+        for p, t in (w if isinstance(w, dict) else {k: w for k in used} if w else {}).items():
+            if t and p in used: used[p].append(moment(t))
+    cursor = ""
+    for _ in range(5):
+        r = call("GET", "/posts?sort=scheduled-desc&limit=50" + (f"&cursor={urllib.parse.quote(cursor)}" if cursor else ""))
+        for post in r["data"]:
+            if post.get("status") in ("draft", "failed", "cancelled"): continue
+            for leg in post.get("platforms") or []:
+                t = leg.get("scheduledFor") or post.get("scheduledFor")
+                if t and leg.get("platform") in used: used[leg["platform"]].append(moment(t))
+        page = r.get("pagination") or {}; cursor = page.get("nextCursor")
+        if not page.get("hasMore") or not cursor: break
+    return used
+
+
+def free_slot(cfg, platform, used, now, ahead):
+    """The next posting time of this platform that nobody has taken, or None. ahead = hours to look into the future."""
+    tz = ZoneInfo(cfg["timezone"]); times = cfg["slots"][platform]; day = now.astimezone(tz).date()
+    for d in range(int(ahead // 24) + 2):
+        for t in sorted(times):
+            s = dt.datetime.combine(day + dt.timedelta(days=d), dt.time(*map(int, t.split(":"))), tz)
+            if not now + dt.timedelta(minutes=20) < s <= now + dt.timedelta(hours=ahead): continue
+            same_day = {u for u in used[platform] if u.astimezone(tz).date() == s.date()}
+            if len(same_day) >= len(times) or any(abs(u - s) < dt.timedelta(minutes=75) for u in same_day): continue
+            return s.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return None
+
+
+def free_slots(cfg, used, now, ahead): return {p: t for p in cfg["slots"] if (t := free_slot(cfg, p, used, now, ahead))}
 
 
 def missing(cfg):
@@ -49,14 +79,16 @@ def post_body(idea, url, key, cfg, when):
     youtube = {"title": title[:100], "visibility": "public", "categoryId": "20"}
     if cfg["made_for_kids"] is not None: youtube["madeForKids"] = cfg["made_for_kids"]
     link = f"\n\nPlay: {cfg['game_link']}" if cfg["game_link"] else ""
+    legs = [
+        {"platform": "tiktok", "accountId": cfg["accounts"]["tiktok"], "customContent": text, "platformOptions": tiktok},
+        {"platform": "youtube", "accountId": cfg["accounts"]["youtube"], "customContent": text + link, "platformOptions": youtube},
+    ]
+    if when: legs = [{**leg, "scheduledFor": when[leg["platform"]]} for leg in legs if when.get(leg["platform"])]   # every platform has its own time
     return {
         "content": text, "externalId": f"element-rag:{key}",
         "mediaItems": [{"type": "video", "url": url}],
-        "platforms": [
-            {"platform": "tiktok", "accountId": cfg["accounts"]["tiktok"], "customContent": text, "platformOptions": tiktok},
-            {"platform": "youtube", "accountId": cfg["accounts"]["youtube"], "customContent": text + link, "platformOptions": youtube},
-        ],
-        **({"scheduledFor": when} if when else {"isDraft": True}),   # no time at all in draft mode, so it cannot go out
+        "platforms": legs,
+        **({} if when else {"isDraft": True}),   # no time at all in draft mode, so it cannot go out
     }
 
 
@@ -112,7 +144,7 @@ def send(name, idea, path, key, cfg, state, when):
     state[key] = {"clip": name, "post": r.get("id"), "status": r.get("status"), "scheduledFor": when}
     with open(STATE, "w", encoding="utf-8") as f: json.dump(state, f, indent=2)     # saved after every post, so nothing is ever sent twice
     if cfg["mode"] == "inbox": landed(r.get("id"))
-    print(f"{'Scheduled for ' + when if when else 'Sent to your TikTok inbox' if cfg['mode'] == 'inbox' else 'Saved as a draft in Zernio'}: {name}")
+    print(f"{'Scheduled: ' + ', '.join(f'{p} {t}' for p, t in when.items()) if when else 'Sent to your TikTok inbox' if cfg['mode'] == 'inbox' else 'Saved as a draft in Zernio'}: {name}")
 
 
 def ready(cfg, dry):
@@ -126,14 +158,18 @@ def ready(cfg, dry):
 
 
 def made(dry):
-    """Sends the new skits. They go out about 15 minutes later in auto mode, and wait as drafts otherwise."""
+    """Sends the new skits. In auto mode they fill the next free posting times; otherwise they wait as drafts."""
     cfg, state, failed = load(f"{HERE}/config.json"), load(STATE, {}), 0; dry = ready(cfg, dry)
     for note in sorted(glob.glob(f"{HERE}/out/*-*.json")):
         path = note[:-5] + ".mp4"; name = os.path.basename(path); key = hashlib.sha256(open(path, "rb").read()).hexdigest()[:16]
         if key not in state: card(name, load(note))
         if key in state or dry: continue
-        when = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=15)).strftime("%Y-%m-%dT%H:%M:%SZ") if cfg["mode"] == "auto" else None
-        try: send(name, load(note), path, key, cfg, state, when)
+        try:
+            when = None
+            if cfg["mode"] == "auto":
+                when = free_slots(cfg, agenda(cfg, state), dt.datetime.now(dt.timezone.utc), cfg["fill_hours_ahead"])
+                if not when: print(f"No free posting time in the next hours, {name} stays on the run page."); continue
+            send(name, load(note), path, key, cfg, state, when)
         except Exception as e: print(f"FAILED {name}: {e}"); failed += 1
     if failed: sys.exit(1)
 
@@ -157,12 +193,21 @@ def main(dry):
             secs = render(idea, clip, out, twist)
             print(f"Edited {name} ({secs:.0f} s)")
             if dry: continue
-            when = next_slot(cfg, {v.get("scheduledFor") for v in state.values()}, dt.datetime.now(dt.timezone.utc)) if cfg["mode"] == "auto" else None
+            when = free_slots(cfg, agenda(cfg, state), dt.datetime.now(dt.timezone.utc), 24 * 14) if cfg["mode"] == "auto" else None
+            if when == {}: print(f"No free posting time in two weeks, {name} stays on the run page."); continue
             send(name, idea, out, key, cfg, state, when)
         except (Exception, SystemExit) as e:
             print(f"FAILED {name}: {e}"); failed += 1; continue
     if failed: sys.exit(1)
 
 
+def due():
+    """Prints true when a new video is worth making now: auto mode with a free posting time soon, or any other mode."""
+    cfg = load(f"{HERE}/config.json")
+    if cfg["mode"] != "auto" or not os.environ.get("ZERNIO_API_KEY", "").strip(): return cfg["mode"] != "off"
+    return bool(free_slots(cfg, agenda(cfg, load(STATE, {})), dt.datetime.now(dt.timezone.utc), cfg["fill_hours_ahead"]))
+
+
 if __name__ == "__main__":
+    if "--due" in sys.argv: print(str(due()).lower()); sys.exit()
     (made if "--made" in sys.argv else main)("--dry-run" in sys.argv)
