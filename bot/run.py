@@ -65,7 +65,7 @@ def free_slots(cfg, used, now, ahead): return {p: t for p in cfg["slots"] if (t 
 def missing(cfg):
     """What only the account owner can answer before anything may go public."""
     out = []
-    if cfg["mode"] != "inbox" and cfg["made_for_kids"] is None: out.append('"made_for_kids": true or false (YouTube requires the owner to answer)')
+    if cfg["mode"] != "inbox" and "youtube" in cfg["slots"] and cfg["made_for_kids"] is None: out.append('"made_for_kids": true or false (YouTube requires the owner to answer)')
     if not cfg["tiktok_consent"]: out.append('"tiktok_consent": true (TikTok requires your OK to post for you)')
     return out
 

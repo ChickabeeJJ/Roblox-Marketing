@@ -1,10 +1,9 @@
 {
   "mode": "auto",
-  "made_for_kids": false,
+  "made_for_kids": null,
   "tiktok_consent": true,
   "timezone": "Asia/Singapore",
   "slots": {
-    "youtube": ["12:05", "18:05", "21:05"],
     "tiktok": ["12:05", "19:05"]
   },
   "fill_hours_ahead": 6,
