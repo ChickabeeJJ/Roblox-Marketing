@@ -1,9 +1,9 @@
 name: make-video
-# About every four hours: writes a new skit, films it in the bot's own 3D stage, adds sound,
+# When a posting time in bot/config.json is still free: writes a new skit, films it in the bot's own 3D stage, adds sound,
 # and hands it to Zernio. Nothing to do by hand. bot/config.json decides: draft, inbox, auto or off.
 on:
   schedule:
-    # GitHub sometimes skips a timed run, so look every hour; the job "due" lets one through about every 4 hours
+    # GitHub sometimes skips a timed run, so look every hour; the job "due" lets one through only when a posting time is free in the next hours
     - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
@@ -22,16 +22,22 @@ jobs:
     outputs:
       go: ${{ steps.check.outputs.go }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY || secrets.ZERNIO_API }}
         run: |
           go=true
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then
             last=$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/bot/made.json?ref=$GITHUB_REF_NAME" | jq -r '[.[].at] | max // "2000-01-01T00:00:00Z"')
             age=$(( $(date +%s) - $(date -d "$last" +%s) ))
             echo "Last video: $last, $((age / 60)) minutes ago"
-            [ "$age" -ge 12600 ] || go=false
+            [ "$age" -ge 9000 ] || go=false
+            # no free posting time soon (bot/config.json "slots"): do not make a video nobody needs
+            [ "$go" = false ] || go=$(python3 bot/run.py --due)
           fi
           echo "Make a video now: $go"
           echo "go=$go" >> "$GITHUB_OUTPUT"
