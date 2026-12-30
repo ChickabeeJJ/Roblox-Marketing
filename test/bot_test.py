@@ -3,7 +3,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bot"))
 import edit, run
 
 ideas, live = run.load("bot/ideas.json"), run.load("bot/config.json")
-cfg = {**live, "mode": "draft", "made_for_kids": None, "tiktok_consent": False}   # the tests must not depend on what the owner switched on
+cfg = {**live, "mode": "draft", "made_for_kids": None, "tiktok_consent": False, "slots": {"youtube": ["12:05", "18:05", "21:05"], "tiktok": ["12:05", "19:05"]}}   # the tests must not depend on what the owner switched on
 
 
 class Bot(unittest.TestCase):
