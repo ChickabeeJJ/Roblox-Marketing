@@ -70,5 +70,13 @@
     "post": "6b34e630cb7f0aa7d36d36bd",
     "status": "scheduled",
     "scheduledFor": null
+  },
+  "3ff6ee8d2dcf2c33": {
+    "clip": "puzzle-77236038.mp4",
+    "post": "6b36db0d9f7ba34733390d6d",
+    "status": "scheduled",
+    "scheduledFor": {
+      "tiktok": "2027-01-01T04:05:00Z"
+    }
   }
 }
